@@ -1,4 +1,3 @@
-&lt;div align=&quot;center&quot;&gt;
 
 # AntiATS
 
