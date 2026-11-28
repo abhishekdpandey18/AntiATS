@@ -2,7 +2,7 @@
 
 **Domain-Calibrated, 100% Client-Side ATS Resume Audit & Scoring Engine**
 
-[Live Demo](https://www.google.com/search?q=https://abhishekdpandey18.github.io/AntiATS/)
+[Live Demo](https://abhishekdpandey18.github.io/AntiATS/)
 
 [License: MIT](https://www.google.com/search?q=LICENSE)
 
