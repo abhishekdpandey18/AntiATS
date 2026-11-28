@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AntiATS — ATS Resume Audit &amp; Scoring Engine</title>
+  <meta name="description" content="Deterministic, client-side ATS resume audit engine calibrated across 24 industry domains and 114 target roles. Check PDF, DOCX, and text resumes for score deductions, 15 specific gaps, and ATS compatibility." />
+  <meta name="theme-color" content="#FAF9F7" id="themeColorMeta" />
+  <meta property="og:title" content="AntiATS — Domain-Calibrated ATS Resume Audit Engine" />
+  <meta property="og:description" content="Audit your resume against 114 role-specific industry standards with reconciled score deductions, 15 actionable gaps, and 100% private client-side parsing." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111110'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-size='18' font-weight='700' fill='%23FAF9F7'%3EA%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          },
+          colors: {
+            paper: '#FAF9F7',
+            surface: '#FFFFFF',
+            ink: '#111110',
+            graphite: '#575753',
+            stone: '#8A8A84',
+            hairline: '#E6E4DF',
+            subtle: '#F3F2EE'
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-ink text-white text-xs font-medium px-4 py-3 rounded-md shadow-lg items-center gap-2.5">
+    <span id="toastMessage"></span>
+  </div>
+
+  <!-- Minimal Architectural Top Bar -->
+  <header class="sticky top-0 z-30 bg-paper/95 backdrop-blur border-b border-hairline">
+    <div class="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 h-14 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="brandResetBtn" type="button" class="flex items-center gap-2.5 text-left focus:outline-none group">
+          <span class="w-6 h-6 rounded bg-ink text-white flex items-center justify-center font-mono text-xs font-semibold tracking-tighter">A</span>
+          <span class="font-semibold tracking-tight text-sm text-ink">AntiATS</span>
+        </button>
+        <span class="hidden sm:inline-block text-hairline">/</span>
+        <span class="hidden sm:inline-block text-xs text-graphite truncate">Domain-Calibrated ATS Audit Engine</span>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-2.5">
+        <button id="shareLinkBtn" type="button" aria-label="Copy shareable role link" title="Copy direct link to this role calibration" class="text-xs font-medium text-graphite hover:text-ink px-2 py-1.5 rounded border border-hairline bg-surface transition-colors inline-flex items-center gap-1.5">
+          <i data-lucide="link-2" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Share Role</span>
+        </button>
+        <button id="themeToggleBtn" type="button" aria-label="Toggle Dark and Light Mode" title="Toggle Dark / Light Mode" class="text-xs font-medium text-graphite hover:text-ink px-2.5 py-1.5 rounded border border-hairline bg-surface transition-colors inline-flex items-center gap-1.5">
+          <i id="themeIconSun" data-lucide="sun" class="w-3.5 h-3.5 hidden"></i>
+          <i id="themeIconMoon" data-lucide="moon" class="w-3.5 h-3.5"></i>
+          <span id="themeToggleLabel" class="hidden sm:inline">Dark</span>
+        </button>
+        <button id="navHistoryBtn" type="button" class="text-xs font-medium text-graphite hover:text-ink px-2.5 py-1.5 rounded border border-hairline bg-surface transition-colors inline-flex items-center gap-1.5">
+          <i data-lucide="history" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">History</span>
+          <span id="historyCountBadge" class="font-mono text-[10px] px-1.5 py-0.2 rounded bg-subtle text-ink tabular-nums">0</span>
+        </button>
+        <button id="navHowItWorksBtn" type="button" class="text-xs font-medium text-graphite hover:text-ink px-2.5 py-1.5 rounded transition-colors">
+          Methodology
+        </button>
+        <button id="navNewAuditBtn" type="button" class="hidden text-xs font-medium bg-ink text-white hover:bg-neutral-800 px-3 py-1.5 rounded transition-colors items-center gap-1.5">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>New Audit</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-5 sm:py-6">
+
+    <!-- INTAKE VIEW -->
+    <section id="intakeView" class="fade-in">
+      <!-- Editorial Header (Widescreen Balanced) -->
+      <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-4 mb-6 pb-5 border-b border-hairline">
+        <div class="max-w-3xl">
+          <p class="font-mono text-[11px] uppercase tracking-[0.12em] text-stone mb-1.5">Deterministic Resume Diagnostics</p>
+          <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-ink leading-[1.15]">
+            Audit your resume against industry ATS standards.
+          </h1>
+        </div>
+        <p class="text-xs sm:text-sm text-graphite leading-relaxed xl:max-w-xl xl:text-right">
+          Upload a PDF, DOCX, or text resume calibrated to your target domain and role. Get a mathematically reconciled 100-point score, exact deduction reasons, 15 specific gaps, and a ready-to-paste AI rewrite prompt.
+        </p>
+      </div>
+
+      <!-- 2-Column Calibration & Upload Grid (Full-Width Adaptive) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+        <!-- Left Column: Target Role & Domain Calibration -->
+        <div class="lg:col-span-5 bg-surface hairline-border rounded-lg p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <span class="font-mono text-[11px] uppercase tracking-[0.1em] text-stone">01 / Target Calibration</span>
+            <div class="flex items-center gap-1.5">
+              <span id="roleWeightBadge" class="font-mono text-[11px] text-graphite bg-subtle px-2 py-0.5 rounded">6 Dimensions</span>
+              <button id="openRubricBtn" type="button" class="font-mono text-[11px] px-2 py-0.5 rounded border border-hairline bg-paper text-ink hover:border-ink transition-colors inline-flex items-center gap-1" title="Inspect & customize how this role is judged">
+                <i data-lucide="scale" class="w-3 h-3"></i>
+                <span>Judging Rubric</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <!-- Quick Role / Domain Search -->
+            <div>
+              <label for="roleQuickSearch" class="block text-xs font-medium text-ink mb-1.5">Quick Search Role or Field <span class="text-stone font-normal"><span id="taxonomyCountQuick"></span></span></label>
+              <div class="relative">
+                <input id="roleQuickSearch" type="text" placeholder="Type e.g. Cybersecurity, Quant, Video Editor, Mechanical, HR..." class="w-full h-9 px-3 text-xs bg-paper border border-hairline rounded-md text-ink placeholder:text-stone focus:outline-none focus:border-ink transition-colors" />
+                <div id="roleQuickResults" class="hidden absolute left-0 right-0 top-10 z-20 bg-surface hairline-border rounded-md shadow-lg max-h-52 overflow-y-auto divide-y divide-hairline"></div>
+              </div>
+            </div>
+
+            <!-- Field / Domain -->
+            <div>
+              <label for="domainSelect" class="block text-xs font-medium text-ink mb-1.5">Field of Work / Industry Domain</label>
+              <select id="domainSelect" class="w-full h-10 px-3 text-sm bg-paper border border-hairline rounded-md text-ink focus:outline-none focus:border-ink transition-colors">
+              </select>
+            </div>
+
+            <!-- Target Job Role -->
+            <div>
+              <label for="roleSelect" class="block text-xs font-medium text-ink mb-1.5">Target Job Role</label>
+              <select id="roleSelect" class="w-full h-10 px-3 text-sm bg-paper border border-hairline rounded-md text-ink focus:outline-none focus:border-ink transition-colors">
+              </select>
+            </div>
+
+            <!-- Seniority Level -->
+            <div>
+              <label class="block text-xs font-medium text-ink mb-1.5">Experience Level</label>
+              <div id="seniorityGroup" class="grid grid-cols-4 gap-1.5">
+                <button type="button" data-level="entry" class="seniority-btn h-9 text-xs font-medium rounded border border-hairline bg-paper text-graphite hover:border-ink transition-colors">Entry</button>
+                <button type="button" data-level="mid" class="seniority-btn h-9 text-xs font-medium rounded border border-ink bg-ink text-white transition-colors">Mid</button>
+                <button type="button" data-level="senior" class="seniority-btn h-9 text-xs font-medium rounded border border-hairline bg-paper text-graphite hover:border-ink transition-colors">Senior</button>
+                <button type="button" data-level="executive" class="seniority-btn h-9 text-xs font-medium rounded border border-hairline bg-paper text-graphite hover:border-ink transition-colors">Exec</button>
+              </div>
+            </div>
+
+            <!-- Judging Strictness / Evaluation Mode -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-medium text-ink">Judging Mode</label>
+                <span id="judgingModeHint" class="font-mono text-[10px] text-stone">Balanced industry rubric</span>
+              </div>
+              <div id="judgingModeGroup" class="grid grid-cols-4 gap-1.5">
+                <button type="button" data-jmode="standard" class="jmode-btn h-8 text-[11px] font-medium rounded border border-ink bg-ink text-white transition-colors">Standard</button>
+                <button type="button" data-jmode="strict" class="jmode-btn h-8 text-[11px] font-medium rounded border border-hairline bg-paper text-graphite hover:border-ink transition-colors">Strict</button>
+                <button type="button" data-jmode="startup" class="jmode-btn h-8 text-[11px] font-medium rounded border border-hairline bg-paper text-graphite hover:border-ink transition-colors">Startup</button>
+                <button type="button" data-jmode="academic" class="jmode-btn h-8 text-[11px] font-medium rounded border border-hairline bg-paper text-graphite hover:border-ink transition-colors">Academic</button>
+              </div>
+            </div>
+
+            <!-- Live Role Standard Preview -->
+            <div class="pt-3 border-t border-hairline">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <span class="text-[11px] font-mono uppercase tracking-wider text-stone">Active Benchmark Standards</span>
+                <span id="benchmarkWordRange" class="text-[11px] font-mono text-graphite tabular-nums">450–850 words</span>
+              </div>
+              <div id="rolePreviewPills" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Optional Job Description -->
+            <div class="pt-3 border-t border-hairline">
+              <button id="toggleJdBtn" type="button" class="w-full flex items-center justify-between text-xs font-medium text-graphite hover:text-ink transition-colors">
+                <span class="flex items-center gap-1.5">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                  <span>Add Target Job Description <span class="text-stone font-normal">(Optional, boosts accuracy)</span></span>
+                </span>
+                <i id="jdChevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
+              </button>
+              <div id="jdContainer" class="hidden mt-2.5 space-y-2.5">
+                <textarea id="jdInput" rows="4" placeholder="Paste the job posting requirements here. AntiATS will extract high-signal terms and blend JD alignment into your ATS score..." class="w-full p-3 text-xs bg-paper border border-hairline rounded-md text-ink placeholder:text-stone focus:outline-none focus:border-ink resize-y leading-relaxed"></textarea>
+                <div>
+                  <label for="customKeywordsInput" class="block text-[11px] font-mono uppercase tracking-wider text-stone mb-1">Custom Must-Have Keywords (Comma-Separated)</label>
+                  <input id="customKeywordsInput" type="text" placeholder="e.g. Kubernetes, Rust, HIPAA, Series B, French" class="w-full h-9 px-3 text-xs bg-paper border border-hairline rounded-md text-ink placeholder:text-stone focus:outline-none focus:border-ink" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: File Upload / Paste Intake -->
+        <div class="lg:col-span-7 bg-surface hairline-border rounded-lg p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+            <span class="font-mono text-[11px] uppercase tracking-[0.1em] text-stone">02 / Resume Input</span>
+            <div class="inline-flex bg-subtle p-0.5 rounded-md border border-hairline">
+              <button id="modeUploadBtn" type="button" class="px-3 py-1 text-xs font-medium rounded bg-surface text-ink shadow-sm transition-all">Upload File</button>
+              <button id="modePasteBtn" type="button" class="px-3 py-1 text-xs font-medium rounded text-graphite hover:text-ink transition-all">Paste Text</button>
+            </div>
+          </div>
+
+          <!-- Upload Mode -->
+          <div id="uploadPanel">
+            <div id="dropzone" class="border border-dashed border-neutral-300 bg-paper/60 rounded-lg p-7 sm:p-9 text-center cursor-pointer hover:border-ink transition-colors">
+              <input id="fileInput" type="file" accept=".pdf,.docx,.txt,.md" class="hidden" />
+              <div class="w-10 h-10 mx-auto mb-3.5 rounded-md bg-surface hairline-border flex items-center justify-center text-ink">
+                <i data-lucide="upload" class="w-4 h-4"></i>
+              </div>
+              <p class="text-sm font-medium text-ink mb-1">Drop your resume here, or click to browse</p>
+              <p class="text-xs text-stone mb-4">Supports PDF, DOCX, TXT, and Markdown — parsed locally in your browser</p>
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium px-3.5 py-2 rounded-md bg-surface hairline-border text-ink hover:border-ink transition-colors">
+                Select Resume File
+              </span>
+            </div>
+
+            <!-- Uploaded File Status Card -->
+            <div id="fileStatusCard" class="hidden mt-4 p-3.5 rounded-md bg-subtle border border-hairline flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-8 h-8 rounded bg-surface hairline-border flex items-center justify-center text-ink shrink-0">
+                  <i data-lucide="file-check" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <p id="uploadedFileName" class="text-xs font-semibold text-ink truncate"></p>
+                  <p id="uploadedFileMeta" class="text-[11px] font-mono text-graphite"></p>
+                </div>
+              </div>
+              <button id="clearFileBtn" type="button" class="text-xs text-graphite hover:text-ink px-2 py-1 rounded hover:bg-surface transition-colors">Remove</button>
+            </div>
+
+            <!-- Parse Error Box -->
+            <div id="parseErrorBox" class="hidden mt-4 p-3.5 rounded-md bg-red-50 border border-red-200 text-xs text-red-900"></div>
+          </div>
+
+          <!-- Paste Text Mode -->
+          <div id="pastePanel" class="hidden">
+            <textarea id="resumeTextInput" rows="10" placeholder="Paste your full resume text here (contact header, summary, experience bullets, education, skills)..." class="w-full p-3.5 text-xs font-mono bg-paper border border-hairline rounded-md text-ink placeholder:text-stone focus:outline-none focus:border-ink resize-y leading-relaxed"></textarea>
+            <div class="flex items-center justify-between mt-2 text-[11px] font-mono text-stone">
+              <span id="pasteWordCount">0 words</span>
+              <button id="clearPasteBtn" type="button" class="hover:text-ink">Clear text</button>
+            </div>
+          </div>
+
+          <!-- Primary Action Row -->
+          <div class="mt-5 pt-5 border-t border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p class="text-[11px] text-stone flex items-center gap-1.5">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-graphite shrink-0"></i>
+              <span>100% client-side analysis. Your resume never leaves your browser.</span>
+            </p>
+            <button id="runAuditBtn" type="button" disabled class="h-10 px-5 rounded-md bg-ink text-white text-xs font-medium hover:bg-neutral-800 disabled:opacity-35 disabled:cursor-not-allowed transition-all inline-flex items-center justify-center gap-2 shrink-0">
+              <span>Run ATS Audit</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <!-- Instant Sample Resumes for Testing -->
+          <div class="mt-6 pt-5 border-t border-hairline">
+            <p class="font-mono text-[10px] uppercase tracking-[0.12em] text-stone mb-2.5">Or test the engine with a sample resume</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+              <button type="button" data-sample="swe_weak" class="sample-btn text-left p-2.5 rounded-md border border-hairline bg-paper/60 hover:border-ink hover:bg-surface transition-colors">
+                <p class="text-xs font-medium text-ink">Frontend Eng</p>
+                <p class="text-[10px] text-stone mt-0.5">Weak draft</p>
+              </button>
+              <button type="button" data-sample="soc_mid" class="sample-btn text-left p-2.5 rounded-md border border-hairline bg-paper/60 hover:border-ink hover:bg-surface transition-colors">
+                <p class="text-xs font-medium text-ink">SOC Analyst</p>
+                <p class="text-[10px] text-stone mt-0.5">Cybersecurity</p>
+              </button>
+              <button type="button" data-sample="backend_sr" class="sample-btn text-left p-2.5 rounded-md border border-hairline bg-paper/60 hover:border-ink hover:bg-surface transition-colors">
+                <p class="text-xs font-medium text-ink">Backend / Sys</p>
+                <p class="text-[10px] text-stone mt-0.5">CS Senior</p>
+              </button>
+              <button type="button" data-sample="pm_mid" class="sample-btn text-left p-2.5 rounded-md border border-hairline bg-paper/60 hover:border-ink hover:bg-surface transition-colors">
+                <p class="text-xs font-medium text-ink">Product Mgr</p>
+                <p class="text-[10px] text-stone mt-0.5">Mid baseline</p>
+              </button>
+              <button type="button" data-sample="ds_strong" class="sample-btn text-left p-2.5 rounded-md border border-hairline bg-paper/60 hover:border-ink hover:bg-surface transition-colors">
+                <p class="text-xs font-medium text-ink">Data Scientist</p>
+                <p class="text-[10px] text-stone mt-0.5">Benchmarked</p>
+              </button>
+            </div>
+          </div>
+          <!-- Local Saved History Quick Strip -->
+          <div id="intakeHistoryBar" class="hidden mt-5 pt-4 border-t border-hairline">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-mono text-[10px] uppercase tracking-[0.12em] text-stone">Recent Saved Audits</span>
+              <button id="openHistoryFromIntakeBtn" type="button" class="text-[11px] text-graphite hover:text-ink underline">View all</button>
+            </div>
+            <div id="intakeHistoryList" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- RESULTS DASHBOARD VIEW -->
+    <section id="resultsView" class="hidden fade-in space-y-6">
+
+      <!-- Audit Context Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-hairline">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono text-stone uppercase tracking-wider mb-1">
+            <span id="resDomainLabel"></span>
+            <span>/</span>
+            <span id="resRoleLabel" class="text-ink font-medium"></span>
+            <span>/</span>
+            <span id="resLevelLabel"></span>
+            <span id="resJdBadge" class="hidden px-1.5 py-0.5 rounded bg-ink text-white text-[10px]">JD Matched</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 id="resFileNameHeading" class="text-lg sm:text-xl font-semibold tracking-tight text-ink">Resume Audit Report</h2>
+            <span id="auditTimingBadge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-subtle text-stone border border-hairline tabular-nums"></span>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <button id="copySummaryBtn" type="button" class="h-9 px-3 text-xs font-medium rounded-md border border-hairline bg-surface text-ink hover:border-ink transition-colors inline-flex items-center gap-1.5">
+            <i data-lucide="clipboard" class="w-3.5 h-3.5"></i>
+            <span>Copy Summary</span>
+          </button>
+          <button id="exportReportBtn" type="button" class="h-9 px-3 text-xs font-medium rounded-md border border-hairline bg-surface text-ink hover:border-ink transition-colors inline-flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Export Report (.md)</span>
+          </button>
+          <button id="exportJsonBtn" type="button" class="h-9 px-3 text-xs font-medium rounded-md border border-hairline bg-surface text-ink hover:border-ink transition-colors inline-flex items-center gap-1.5">
+            <i data-lucide="braces" class="w-3.5 h-3.5"></i>
+            <span>.JSON</span>
+          </button>
+          <button id="printReportBtn" type="button" class="h-9 px-3 text-xs font-medium rounded-md border border-hairline bg-surface text-ink hover:border-ink transition-colors inline-flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Print / PDF</span>
+          </button>
+          <button id="recalibrateBtn" type="button" class="h-9 px-3.5 text-xs font-medium rounded-md bg-ink text-white hover:bg-neutral-800 transition-colors inline-flex items-center gap-1.5">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            <span>Edit / Re-audit</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Executive Score Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left: Primary Score Card -->
+        <div class="lg:col-span-5 bg-surface hairline-border rounded-lg p-6 flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-stone mb-1">Calibrated ATS Score</p>
+              <div class="flex items-baseline gap-2.5">
+                <span id="scoreBigNumber" class="text-5xl font-semibold tracking-tight tabular-nums text-ink">0</span>
+                <span class="text-sm font-mono text-stone">/ 100</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 mt-3">
+                <div id="scoreTierBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium"></div>
+                <span id="percentileBadge" class="font-mono text-[11px] px-2 py-1 rounded bg-subtle text-graphite border border-hairline tabular-nums"></span>
+              </div>
+            </div>
+
+            <!-- Minimal SVG Radial Ring -->
+            <div class="relative w-24 h-24 shrink-0">
+              <svg class="w-24 h-24 -rotate-90" viewBox="0 0 96 96">
+                <circle id="scoreRingTrack" cx="48" cy="48" r="40" fill="none" stroke="#ECEAE4" stroke-width="6"></circle>
+                <circle id="scoreRingArc" class="score-ring-circle" cx="48" cy="48" r="40" fill="none" stroke="#111110" stroke-width="6" stroke-linecap="round" stroke-dasharray="251.33" stroke-dashoffset="251.33"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="scoreGradeLetter" class="font-mono text-lg font-semibold text-ink">—</span>
+                <span class="font-mono text-[9px] uppercase tracking-wider text-stone">Grade</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Score Math & Benchmark Bar -->
+          <div class="mt-6 pt-5 border-t border-hairline space-y-3">
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2.5 rounded bg-paper border border-hairline">
+                <p class="font-mono text-[10px] uppercase text-stone">Total Cut</p>
+                <p id="totalDeductedStat" class="font-mono text-sm font-semibold text-red-800 tabular-nums mt-0.5">-0.0 pts</p>
+              </div>
+              <div class="p-2.5 rounded bg-paper border border-hairline">
+                <p class="font-mono text-[10px] uppercase text-stone">Shortlist Bar</p>
+                <p id="shortlistBarStat" class="font-mono text-sm font-semibold text-ink tabular-nums mt-0.5">75+</p>
+              </div>
+              <div class="p-2.5 rounded bg-paper border border-hairline">
+                <p class="font-mono text-[10px] uppercase text-stone">Projected*</p>
+                <p id="projectedScoreStat" class="font-mono text-sm font-semibold text-emerald-800 tabular-nums mt-0.5">0</p>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between text-[10px] font-mono text-stone mb-1">
+                <span>SIMULATED SCORE TRAJECTORY</span>
+                <span id="projectedDeltaLabel" class="text-emerald-800">+0 pts simulated</span>
+              </div>
+              <div class="w-full h-1.5 bg-subtle rounded-full overflow-hidden">
+                <div id="projectedBarFill" class="h-full bg-emerald-800 rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+            <p id="scoreVerdictCopy" class="text-xs text-graphite leading-relaxed"></p>
+            <p class="text-[11px] text-stone">*Check off items in the 15-Point Gap Audit below to simulate your projected score.</p>
+          </div>
+        </div>
+
+        <!-- Right: 6-Dimension Breakdown & Chart -->
+        <div class="lg:col-span-7 bg-surface hairline-border rounded-lg p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-stone">Dimension Scoring Matrix</p>
+              <p class="text-xs text-graphite mt-0.5">Weighted to <span id="dimRoleContext" class="font-medium text-ink"></span> standards</p>
+            </div>
+            <span id="wordCountBadge" class="font-mono text-[11px] text-graphite bg-subtle px-2.5 py-1 rounded tabular-nums"></span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+            <div class="md:col-span-6 space-y-3" id="dimensionBarsContainer"></div>
+            <div class="md:col-span-6">
+              <div class="relative h-56 w-full">
+                <canvas id="dimensionChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Role-Specific Judging Criteria Scorecard -->
+      <div class="bg-surface hairline-border rounded-lg p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-[11px] uppercase tracking-[0.1em] text-stone">Role Judging Criteria Verdict</span>
+            <span id="activeJudgeModePill" class="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-subtle text-ink border border-hairline">Standard Mode</span>
+          </div>
+          <button id="openRubricFromResBtn" type="button" class="text-xs font-medium text-ink hover:underline inline-flex items-center gap-1 no-print">
+            <i data-lucide="scale" class="w-3.5 h-3.5"></i>
+            <span>Inspect / Customize Judging Weights</span>
+          </button>
+        </div>
+        <div id="roleJudgeVerdictsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- ATS Vendor Compatibility Simulator Strip -->
+      <div class="bg-surface hairline-border rounded-lg p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="font-mono text-[11px] uppercase tracking-[0.1em] text-stone">ATS Engine Compatibility Simulation</span>
+          <span class="text-[11px] text-stone">Estimated parse &amp; ranking compatibility across 4 major recruiting systems</span>
+        </div>
+        <div id="atsVendorGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- Navigation Tabs for Deep Audit Sections -->
+      <div role="tablist" aria-label="Audit Report Sections" class="border-b border-hairline flex items-center gap-5 overflow-x-auto no-print">
+        <button type="button" data-tab="lacking15" data-active="true" class="tab-btn pb-3 text-xs sm:text-sm whitespace-nowrap transition-colors">
+          15 Points Your Resume Lacks
+        </button>
+        <button type="button" data-tab="deductions" data-active="false" class="tab-btn pb-3 text-xs sm:text-sm whitespace-nowrap transition-colors">
+          Score Deduction Ledger <span id="deductionTabCount" class="font-mono text-[11px] ml-1 text-red-800"></span>
+        </button>
+        <button type="button" data-tab="coach" data-active="false" class="tab-btn pb-3 text-xs sm:text-sm whitespace-nowrap transition-colors">
+          Bullet Coach &amp; Timeline
+        </button>
+        <button type="button" data-tab="workbench" data-active="false" class="tab-btn pb-3 text-xs sm:text-sm whitespace-nowrap transition-colors">
+          Live Fix Workbench
+        </button>
+        <button type="button" data-tab="matrix" data-active="false" class="tab-btn pb-3 text-xs sm:text-sm whitespace-nowrap transition-colors">
+          Included vs. Must-Have
+        </button>
+        <button type="button" data-tab="parser" data-active="false" class="tab-btn pb-3 text-xs sm:text-sm whitespace-nowrap transition-colors">
+          ATS Parser View
+        </button>
+      </div>
+
+      <!-- TAB 1: 15 POINTS YOUR RESUME LACKS -->
+      <div id="tab-lacking15" class="tab-panel space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-base font-semibold text-ink">15 Specific Points Your Resume Lacks</h3>
+              <button id="copyAll15Btn" type="button" class="text-[11px] font-medium text-graphite hover:text-ink underline inline-flex items-center gap-1">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                <span>Copy 15 as Checklist</span>
+              </button>
+            </div>
+            <p class="text-xs text-graphite mt-0.5">Ranked by ATS impact. Check off items as you revise your resume to preview your projected score.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" id="gapFilterGroup">
+            <button type="button" data-filter="all" class="gap-filter-btn px-2.5 py-1 text-xs font-medium rounded bg-ink text-white">All 15</button>
+            <button type="button" data-filter="critical" class="gap-filter-btn px-2.5 py-1 text-xs font-medium rounded border border-hairline bg-surface text-graphite hover:border-ink">Critical</button>
+            <button type="button" data-filter="high" class="gap-filter-btn px-2.5 py-1 text-xs font-medium rounded border border-hairline bg-surface text-graphite hover:border-ink">High</button>
+            <button type="button" data-filter="moderate" class="gap-filter-btn px-2.5 py-1 text-xs font-medium rounded border border-hairline bg-surface text-graphite hover:border-ink">Moderate</button>
+            <span class="text-hairline mx-1">|</span>
+            <button id="selectCriticalGapsBtn" type="button" class="px-2.5 py-1 text-xs font-medium rounded border border-hairline bg-surface text-ink hover:border-ink">Check Critical</button>
+            <button id="resetGapChecksBtn" type="button" class="px-2 py-1 text-xs text-graphite hover:text-ink">Reset</button>
+            <button id="gapDensityBtn" type="button" class="px-2.5 py-1 text-xs font-mono rounded border border-hairline bg-paper text-graphite hover:border-ink">Compact</button>
+          </div>
+        </div>
+
+        <div class="no-print">
+          <input id="gapSearchInput" type="text" placeholder="Filter the 15 gaps by keyword, section, or dimension..." class="w-full sm:w-80 h-8 px-3 text-xs bg-surface border border-hairline rounded text-ink placeholder:text-stone focus:outline-none focus:border-ink" />
+        </div>
+        <div id="lacking15List" class="grid grid-cols-1 xl:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- TAB 2: SCORE DEDUCTION LEDGER -->
+      <div id="tab-deductions" class="tab-panel hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-semibold text-ink">Exact Points & Reasons That Cut Your Score</h3>
+            <p class="text-xs text-graphite mt-0.5">Every deduction is mathematically reconciled against your 100-point baseline.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="deductionDimFilter" class="h-8 px-2.5 text-xs bg-surface border border-hairline rounded text-ink focus:outline-none">
+              <option value="all">All Dimensions</option>
+              <option value="keywords">Keyword Architecture</option>
+              <option value="impact">Quantified Impact</option>
+              <option value="structure">Structural Completeness</option>
+              <option value="parseability">ATS Parseability</option>
+              <option value="seniority">Seniority &amp; Calibration</option>
+              <option value="differentiators">Role Differentiators</option>
+            </select>
+            <select id="deductionSortSelect" class="h-8 px-2.5 text-xs bg-surface border border-hairline rounded text-ink focus:outline-none">
+              <option value="points">Sort: Largest Cut</option>
+              <option value="severity">Sort: Severity</option>
+            </select>
+            <div class="font-mono text-xs bg-red-50 text-red-900 border border-red-200 px-3 py-1.5 rounded tabular-nums">
+              100.0 <span id="ledgerMathSummary"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-surface hairline-border rounded-lg overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-hairline bg-paper text-[11px] font-mono uppercase tracking-wider text-stone">
+                  <th class="py-3 px-4 w-24">Point Cut</th>
+                  <th class="py-3 px-4 w-44">Dimension & Rule</th>
+                  <th class="py-3 px-4">Evidence & Reason for Deduction</th>
+                  <th class="py-3 px-4 w-64">Required Fix</th>
+                </tr>
+              </thead>
+              <tbody id="deductionTableBody" class="divide-y divide-hairline text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: BULLET COACH, 6-SECOND SCAN, VERBS & TIMELINE -->
+      <div id="tab-coach" class="tab-panel hidden space-y-6">
+        <!-- Top Diagnostics Row: 6-Sec Scan, Readability, Timeline -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-surface hairline-border rounded-lg p-5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-stone">6-Second Recruiter Scan</span>
+              <span id="sixSecScoreBadge" class="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-subtle text-ink tabular-nums">0/100</span>
+            </div>
+            <p class="text-xs text-graphite">Evaluates top-30% first-fold visibility (title, contact, summary, and early proof).</p>
+            <ul id="sixSecChecksList" class="space-y-1.5 text-xs pt-1"></ul>
+          </div>
+
+          <div class="bg-surface hairline-border rounded-lg p-5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-stone">Readability &amp; Density</span>
+              <span id="readabilityGradeBadge" class="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-subtle text-ink tabular-nums">Grade —</span>
+            </div>
+            <p class="text-xs text-graphite">Flesch-Kincaid clarity &amp; average bullet length discipline.</p>
+            <dl id="readabilityMetricsList" class="space-y-1.5 text-xs pt-1"></dl>
+          </div>
+
+          <div class="bg-surface hairline-border rounded-lg p-5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-stone">Timeline &amp; Tenure Check</span>
+              <span id="timelineStatusBadge" class="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-subtle text-ink">Verified</span>
+            </div>
+            <p class="text-xs text-graphite">Chronology, estimated tenure span, and date gap inspection.</p>
+            <div id="timelineDetailsBox" class="space-y-1.5 text-xs pt-1 text-graphite"></div>
+          </div>
+        </div>
+
+        <!-- Action Verb Repetition Heatmap -->
+        <div class="bg-surface hairline-border rounded-lg p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-semibold text-ink">Action Verb Frequency &amp; Repetition Heatmap</h3>
+              <p class="text-xs text-graphite">Flags overused bullet openers (2+ uses) and suggests high-agency replacements.</p>
+            </div>
+            <span id="verbVarietyBadge" class="font-mono text-[11px] bg-subtle px-2.5 py-1 rounded text-ink"></span>
+          </div>
+          <div id="verbHeatmapContainer" class="flex flex-wrap gap-2 mb-3"></div>
+          <div id="verbSuggestionsBox" class="text-xs text-graphite pt-2.5 border-t border-hairline"></div>
+        </div>
+
+        <!-- Per-Bullet XYZ Grader & Rewriter -->
+        <div class="bg-surface hairline-border rounded-lg p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-ink">Per-Bullet XYZ Impact Grader &amp; Rewriter</h3>
+              <p class="text-xs text-graphite">Every experience bullet audited for action verb strength, specificity, and quantified outcome.</p>
+            </div>
+            <span id="bulletGraderSummary" class="font-mono text-[11px] text-graphite bg-subtle px-2.5 py-1 rounded"></span>
+          </div>
+          <div id="bulletCoachList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Domain Weak-to-Strong Bullet Transformation Bank -->
+        <div class="bg-surface hairline-border rounded-lg p-5 space-y-3">
+          <h3 class="text-sm font-semibold text-ink">Before / After Transformation Examples for <span id="bankRoleTitle"></span></h3>
+          <div id="transformationBankGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: LIVE FIX WORKBENCH, SUMMARY BUILDER & SECTION BLUEPRINT -->
+      <div id="tab-workbench" class="tab-panel hidden space-y-6 no-print">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left: Live Editor -->
+          <div class="lg:col-span-7 bg-surface hairline-border rounded-lg p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold text-ink">Live Resume Revision Workbench</h3>
+                <p class="text-xs text-graphite">Edit your resume text directly and re-run the ATS engine to measure instant score gains.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="liveDeltaBadge" class="hidden font-mono text-xs font-semibold px-2.5 py-1 rounded"></span>
+                <button id="revertEditorBtn" type="button" class="h-8 px-2.5 text-xs font-medium rounded border border-hairline bg-paper text-graphite hover:text-ink hover:border-ink transition-colors">
+                  Revert
+                </button>
+                <button id="liveRescoreBtn" type="button" class="h-8 px-3.5 text-xs font-medium rounded bg-ink text-white hover:bg-neutral-800 transition-colors inline-flex items-center gap-1.5">
+                  <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                  <span>Re-Score Live</span>
+                </button>
+              </div>
+            </div>
+            <textarea id="liveEditorTextarea" rows="18" class="w-full p-3.5 text-xs font-mono bg-paper border border-hairline rounded-md text-ink focus:outline-none focus:border-ink leading-relaxed resize-y"></textarea>
+            <div class="flex items-center justify-between text-[11px] font-mono text-stone">
+              <span id="liveEditorWordCount">0 words</span>
+              <span id="liveDiffCounter" class="text-graphite"></span>
+              <button id="copyEditedResumeBtn" type="button" class="text-ink hover:underline">Copy revised resume text</button>
+            </div>
+          </div>
+
+          <!-- Right: Tailored Summary Builder & Role Section Blueprint -->
+          <div class="lg:col-span-5 space-y-5">
+            <div class="bg-surface hairline-border rounded-lg p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[10px] uppercase tracking-wider text-stone">Tailored Executive Summary Builder</span>
+                <span class="font-mono text-[10px] text-graphite">2 Variants</span>
+              </div>
+              <p class="text-xs text-graphite">Click to copy an ATS-calibrated summary pre-filled with your role and matched skills.</p>
+              <div id="summaryBuilderCards" class="space-y-2.5"></div>
+            </div>
+
+            <div class="bg-surface hairline-border rounded-lg p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[10px] uppercase tracking-wider text-stone">ATS-Safe Role Section Blueprint</span>
+                <button id="copyBlueprintBtn" type="button" class="text-[11px] font-medium text-ink hover:underline inline-flex items-center gap-1">
+                  <i data-lucide="copy" class="w-3 h-3"></i>
+                  <span>Copy Template</span>
+                </button>
+              </div>
+              <pre id="roleBlueprintPre" class="text-[11px] font-mono text-graphite bg-paper border border-hairline rounded p-3 max-h-60 overflow-y-auto whitespace-pre-wrap leading-relaxed"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: INCLUDED VS MUST-HAVE MATRIX -->
+      <div id="tab-matrix" class="tab-panel hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- What is Included -->
+          <div class="bg-surface hairline-border rounded-lg p-5 sm:p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-hairline pb-3">
+              <h3 class="text-sm font-semibold text-ink flex items-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-800"></i>
+                <span>Included in Your Resume</span>
+              </h3>
+              <span id="includedCountTag" class="font-mono text-[11px] text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded"></span>
+            </div>
+
+            <div>
+              <p class="font-mono text-[10px] uppercase tracking-wider text-stone mb-2">Detected Structural Sections</p>
+              <div id="detectedSectionsList" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div>
+              <p class="font-mono text-[10px] uppercase tracking-wider text-stone mb-2">Keyword Tier Coverage</p>
+              <div id="keywordTierBars" class="grid grid-cols-2 gap-2 mb-3"></div>
+              <p class="font-mono text-[10px] uppercase tracking-wider text-stone mb-2">Matched Role &amp; Domain Keywords</p>
+              <div id="matchedKeywordsList" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div>
+              <p class="font-mono text-[10px] uppercase tracking-wider text-stone mb-2">Quantified Evidence Detected</p>
+              <ul id="quantifiedSnippetsList" class="space-y-1.5 text-xs text-graphite"></ul>
+            </div>
+          </div>
+
+          <!-- What Must Be Included -->
+          <div class="bg-surface hairline-border rounded-lg p-5 sm:p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-hairline pb-3">
+              <h3 class="text-sm font-semibold text-ink flex items-center gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4 text-red-800"></i>
+                <span>Must Be Included for <span id="mustHaveRoleTitle"></span></span>
+              </h3>
+              <button id="copyMissingKwBtn" type="button" class="text-[11px] font-medium text-ink hover:underline inline-flex items-center gap-1">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                <span>Copy Missing Keywords</span>
+              </button>
+            </div>
+
+            <div>
+              <p class="font-mono text-[10px] uppercase tracking-wider text-stone mb-2">Missing / Weak Structural Sections</p>
+              <div id="missingSectionsList" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div>
+              <p class="font-mono text-[10px] uppercase tracking-wider text-stone mb-2">Missing High-Priority Keywords & Tools</p>
+              <div id="missingKeywordsList" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div id="kwInsertionHelper" class="hidden p-3 rounded bg-paper border border-hairline space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span id="kwHelperTitle" class="font-mono text-[10px] uppercase tracking-wider text-ink font-semibold"></span>
+                <div class="flex items-center gap-2.5">
+                  <button id="copyKwBulletBtn" type="button" class="text-[11px] text-ink hover:underline">Copy bullet</button>
+                  <button id="sendKwToWorkbenchBtn" type="button" class="text-[11px] font-medium text-graphite hover:text-ink underline">Open Workbench →</button>
+                </div>
+              </div>
+              <p id="kwHelperExample" class="text-xs text-graphite leading-relaxed"></p>
+            </div>
+
+            <div>
+              <p class="font-mono text-[10px] uppercase tracking-wider text-stone mb-2">Mandatory Industry Standards for This Role</p>
+              <ul id="industryStandardsList" class="space-y-1.5 text-xs text-graphite"></ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- JD Match Breakdown (Shown when JD provided) -->
+        <div id="jdMatchCard" class="hidden bg-surface hairline-border rounded-lg p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-ink">Job Description Alignment Breakdown</h3>
+              <p class="text-xs text-graphite">High-signal terms extracted from your pasted job posting.</p>
+            </div>
+            <span id="jdMatchPctBadge" class="font-mono text-xs font-semibold px-2.5 py-1 rounded bg-subtle text-ink tabular-nums"></span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div>
+              <p class="font-mono text-[10px] uppercase tracking-wider text-emerald-800 mb-1.5">Matched JD Terms</p>
+              <div id="jdMatchedPills" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div>
+              <p class="font-mono text-[10px] uppercase tracking-wider text-red-800 mb-1.5">Missing JD Terms</p>
+              <div id="jdMissingPills" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Multi-Role Best-Fit Comparison & 10-Point Pre-Flight Checklist -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 bg-surface hairline-border rounded-lg p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-semibold text-ink">Multi-Role Best-Fit Comparison</h3>
+                <p class="text-xs text-graphite">How your current resume scores across every role in <span id="crossDomainName" class="font-medium text-ink"></span>.</p>
+              </div>
+              <span class="font-mono text-[10px] uppercase tracking-wider text-stone">Click to switch</span>
+            </div>
+            <div id="multiRoleTable" class="divide-y divide-hairline"></div>
+          </div>
+
+          <div class="lg:col-span-5 bg-surface hairline-border rounded-lg p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-ink">Pre-Application 10-Point Checklist</h3>
+              <span id="preflightProgress" class="font-mono text-[11px] text-graphite tabular-nums">0/10</span>
+            </div>
+            <div id="preflightChecklist" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: ATS PARSER VIEW -->
+      <div id="tab-parser" class="tab-panel hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-4 space-y-4">
+            <div class="bg-surface hairline-border rounded-lg p-5 space-y-3">
+              <p class="font-mono text-[11px] uppercase tracking-wider text-stone">Parser Diagnostics</p>
+              <dl id="parserMetricsList" class="space-y-2 text-xs"></dl>
+            </div>
+            <div class="bg-surface hairline-border rounded-lg p-5 space-y-2.5">
+              <p class="font-mono text-[11px] uppercase tracking-wider text-stone">Contact, Stuffing &amp; Acronym Hygiene</p>
+              <ul id="hygieneChecksList" class="space-y-2 text-xs text-graphite"></ul>
+            </div>
+          </div>
+
+          <div class="lg:col-span-8 space-y-4">
+            <div class="bg-surface hairline-border rounded-lg p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <p class="font-mono text-[11px] uppercase tracking-wider text-stone">Annotated ATS Parser Output</p>
+                <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span class="hl-metric">Metrics</span>
+                  <span class="hl-weak">Passive Phrases</span>
+                  <span class="hl-buzz">Clichés</span>
+                  <span class="hl-pronoun">Pronouns</span>
+                  <button id="toggleParserHighlightBtn" type="button" class="ml-1 font-mono text-[10px] px-2 py-0.5 rounded border border-hairline bg-paper text-ink">Highlights: ON</button>
+                </div>
+              </div>
+              <pre id="rawParsedText" class="text-xs font-mono text-graphite bg-paper border border-hairline rounded p-4 max-h-96 overflow-y-auto whitespace-pre-wrap leading-relaxed"></pre>
+            </div>
+
+            <div class="bg-surface hairline-border rounded-lg p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <p class="font-mono text-[11px] uppercase tracking-wider text-stone">Top-15 Parser Word Frequency</p>
+                <span class="text-[11px] text-stone">Stop words excluded</span>
+              </div>
+              <div id="wordFreqTable" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- END-OF-PAGE SECTION: READY-TO-USE AI IMPROVEMENT PROMPT (WORKS WITH ANY AI) -->
+      <div id="aiPromptSection" class="mt-8 pt-6 border-t border-hairline no-print">
+        <div class="bg-surface hairline-border rounded-lg p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-hairline">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="font-mono text-[10px] uppercase tracking-[0.12em] px-2 py-0.5 rounded bg-ink text-white">Universal AI Prompt</span>
+                <span id="aiPromptMetaBadge" class="font-mono text-[11px] text-stone tabular-nums">Works with ChatGPT, Claude, Gemini &amp; any LLM</span>
+              </div>
+              <h3 class="text-base sm:text-lg font-semibold text-ink">Ready-to-Use AI Prompt to Fix Your Resume</h3>
+              <p class="text-xs text-graphite mt-0.5">Auto-generated from your exact score deductions, 15 lacking points, missing keywords, and weak bullets. Paste directly into any AI to upgrade your resume without fabricating experience.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0 no-print">
+              <div class="inline-flex bg-subtle p-0.5 rounded-md border border-hairline" id="aiPromptModeGroup">
+                <button type="button" data-pmode="full" class="ai-pmode-btn px-2.5 py-1 text-xs font-medium rounded bg-surface text-ink shadow-sm transition-all">Full Rewrite</button>
+                <button type="button" data-pmode="bullets" class="ai-pmode-btn px-2.5 py-1 text-xs font-medium rounded text-graphite hover:text-ink transition-all">Bullets Only</button>
+                <button type="button" data-pmode="targeted" class="ai-pmode-btn px-2.5 py-1 text-xs font-medium rounded text-graphite hover:text-ink transition-all">Keyword Polish</button>
+              </div>
+              <label class="inline-flex items-center gap-1.5 text-xs text-graphite cursor-pointer px-2 py-1 rounded border border-hairline bg-paper">
+                <input id="aiPromptIncludeResumeCb" type="checkbox" checked class="w-3.5 h-3.5 accent-ink cursor-pointer" />
+                <span>Include Resume Text</span>
+              </label>
+              <button id="downloadAiPromptBtn" type="button" class="h-9 px-3 text-xs font-medium rounded-md border border-hairline bg-paper text-ink hover:border-ink transition-colors inline-flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>.TXT</span>
+              </button>
+              <button id="copyAiPromptBtn" type="button" class="h-9 px-4 text-xs font-medium rounded-md bg-ink text-white hover:bg-neutral-800 transition-colors inline-flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Copy Prompt for Any AI</span>
+              </button>
+            </div>
+          </div>
+
+          <textarea id="aiPromptOutput" rows="13" readonly class="w-full p-4 text-xs font-mono bg-paper border border-hairline rounded-md text-ink leading-relaxed resize-y focus:outline-none"></textarea>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone">
+            <span>Includes strict anti-hallucination guardrails so the AI never invents fake companies, degrees, or unverified numbers.</span>
+            <span id="aiPromptCharCount" class="font-mono tabular-nums">0 chars</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Methodology Modal -->
+  <div id="methodologyModal" role="dialog" aria-modal="true" aria-labelledby="methodologyTitle" class="fixed inset-0 z-40 hidden bg-ink/40 backdrop-blur-[1px] items-center justify-center p-4">
+    <div class="bg-surface hairline-border rounded-lg max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-hairline mb-4">
+        <div>
+          <p class="font-mono text-[10px] uppercase tracking-widest text-stone">Scoring Architecture</p>
+          <h3 id="methodologyTitle" class="text-base font-semibold text-ink">How AntiATS Calculates Your ATS Score</h3>
+        </div>
+        <button id="closeMethodologyBtn" type="button" class="p-1.5 text-graphite hover:text-ink rounded">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-4 text-xs text-graphite leading-relaxed">
+        <p>Unlike generic checkers that output arbitrary scores, AntiATS runs a <strong class="text-ink">deterministic 100-point audit</strong> calibrated to your selected industry domain, target job role, and seniority level. Every point cut from 100 is tied to a specific rule and evidence extracted from your document.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded bg-paper border border-hairline">
+            <p class="font-semibold text-ink mb-1">1. Role Keyword Architecture</p>
+            <p>Weighted match across core competencies (2x), technical stack/tools (1.5x), domain concepts (1x), and optional Job Description TF-IDF keywords.</p>
+          </div>
+          <div class="p-3 rounded bg-paper border border-hairline">
+            <p class="font-semibold text-ink mb-1">2. Quantified Impact & Verbs</p>
+            <p>Measures the ratio of bullet points backed by hard numbers (%, $, latency, scale) and flags passive phrases ("responsible for", "helped with").</p>
+          </div>
+          <div class="p-3 rounded bg-paper border border-hairline">
+            <p class="font-semibold text-ink mb-1">3. Structural Completeness</p>
+            <p>Verifies standard ATS headings and role-mandatory elements (e.g., GitHub for engineers, portfolio for UX, certifications for finance/healthcare).</p>
+          </div>
+          <div class="p-3 rounded bg-paper border border-hairline">
+            <p class="font-semibold text-ink mb-1">4. ATS Parseability Hygiene</p>
+            <p>Inspects PDF text density, multi-column X-coordinate overlap, DOCX tables, special symbols, contact info regex, and date format consistency.</p>
+          </div>
+          <div class="p-3 rounded bg-paper border border-hairline">
+            <p class="font-semibold text-ink mb-1">5. Seniority & Length Calibration</p>
+            <p>Benchmarks word count, bullet length discipline (12–28 words), first-person pronoun avoidance, and cliché buzzword suppression.</p>
+          </div>
+          <div class="p-3 rounded bg-paper border border-hairline">
+            <p class="font-semibold text-ink mb-1">6. Domain Differentiators</p>
+            <p>Checks for high-signal role indicators (e.g., CI/CD & system scale in tech, quota/ARR in sales, valuation/P&L in finance, user research in design).</p>
+          </div>
+        </div>
+        <div class="pt-3 border-t border-hairline">
+          <p class="font-mono text-[10px] uppercase tracking-wider text-stone mb-2">Keyboard Shortcuts</p>
+          <div class="flex flex-wrap gap-2 text-[11px] font-mono">
+            <span class="px-2 py-1 rounded bg-paper border border-hairline">1–6: Switch Audit Tabs</span>
+            <span class="px-2 py-1 rounded bg-paper border border-hairline">E: Live Workbench</span>
+            <span class="px-2 py-1 rounded bg-paper border border-hairline">N: New Audit</span>
+            <span class="px-2 py-1 rounded bg-paper border border-hairline">?: Methodology</span>
+            <span class="px-2 py-1 rounded bg-paper border border-hairline">Esc: Close Modals</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Role Judging Rubric Inspector & Custom Weight Tuner Modal -->
+  <div id="rubricModal" role="dialog" aria-modal="true" class="fixed inset-0 z-40 hidden bg-ink/40 backdrop-blur-[1px] items-center justify-center p-4">
+    <div class="bg-surface hairline-border rounded-lg max-w-3xl w-full max-h-[88vh] overflow-y-auto p-6 shadow-xl space-y-5">
+      <div class="flex items-start justify-between gap-4 pb-3 border-b border-hairline">
+        <div>
+          <p class="font-mono text-[10px] uppercase tracking-widest text-stone">Transparent Evaluation Engine</p>
+          <h3 id="rubricModalTitle" class="text-base font-semibold text-ink">Judging Rubric</h3>
+          <p id="rubricModalSub" class="text-xs text-graphite mt-0.5"></p>
+        </div>
+        <button id="closeRubricBtn" type="button" class="p-1.5 text-graphite hover:text-ink rounded">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Custom Weight Sliders -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-mono text-[11px] uppercase tracking-wider text-stone">6-Dimension Judging Weights (Auto-Normalized to 100%)</span>
+          <div class="flex items-center gap-2">
+            <button id="resetWeightsBtn" type="button" class="text-[11px] text-graphite hover:text-ink underline">Reset to Industry Default</button>
+            <button id="applyWeightsBtn" type="button" class="h-7 px-3 text-[11px] font-medium rounded bg-ink text-white hover:bg-neutral-800 transition-colors">Apply &amp; Re-Judge</button>
+          </div>
+        </div>
+        <div id="rubricSlidersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Exact Role Evaluation Criteria -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-hairline text-xs">
+        <div class="p-3.5 rounded bg-paper border border-hairline space-y-2">
+          <p class="font-mono text-[10px] uppercase tracking-wider text-stone">Core Competencies (2x Weight)</p>
+          <div id="rubricCorePills" class="flex flex-wrap gap-1.5"></div>
+          <p class="font-mono text-[10px] uppercase tracking-wider text-stone pt-2">Tools &amp; Stack (1.5x Weight)</p>
+          <div id="rubricToolPills" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="p-3.5 rounded bg-paper border border-hairline space-y-2">
+          <p class="font-mono text-[10px] uppercase tracking-wider text-stone">Differentiators &amp; Mandatory Sections</p>
+          <div id="rubricDiffPills" class="flex flex-wrap gap-1.5"></div>
+          <p class="font-mono text-[10px] uppercase tracking-wider text-stone pt-2">Role Industry Standards Judged</p>
+          <ul id="rubricStandardsUl" class="space-y-1 text-graphite"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local Audit History & Version Compare Drawer -->
+  <div id="historyDrawer" role="dialog" aria-modal="true" aria-label="Audit History" class="fixed inset-0 z-40 hidden bg-ink/40 backdrop-blur-[1px] justify-end">
+    <div class="bg-surface hairline-border w-full max-w-md h-full p-6 flex flex-col shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-hairline mb-4">
+        <div>
+          <p class="font-mono text-[10px] uppercase tracking-widest text-stone">Local Storage</p>
+          <h3 class="text-base font-semibold text-ink">Audit History &amp; Version Delta</h3>
+        </div>
+        <button id="closeHistoryBtn" type="button" class="p-1.5 text-graphite hover:text-ink rounded">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="historyDrawerList" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+      <div class="pt-3 border-t border-hairline flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2.5">
+          <button id="exportHistoryBtn" type="button" class="text-ink hover:underline">Export backup</button>
+          <label class="text-graphite hover:text-ink underline cursor-pointer">
+            <span>Import</span>
+            <input id="importHistoryInput" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+        <button id="clearHistoryBtn" type="button" class="text-red-800 hover:underline">Clear history</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scroll to Top Floating Button -->
+  <button id="scrollTopBtn" type="button" aria-label="Scroll to top" class="fixed bottom-5 left-5 z-30 hidden w-9 h-9 rounded-full bg-surface hairline-border text-ink shadow-md items-center justify-center hover:border-ink transition-all no-print">
+    <i data-lucide="arrow-up" class="w-4 h-4"></i>
+  </button>
+
+  <footer class="border-t border-hairline py-5 mt-12">
+    <div class="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-stone">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-mono text-ink font-medium">AntiATS ENGINE</span>
+        <span>•</span>
+        <span id="taxonomyCountFooter" class="font-mono"></span>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <a id="githubRepoLink" href="https://github.com" target="_blank" rel="noopener noreferrer" class="font-mono text-ink hover:underline inline-flex items-center gap-1.5" title="Host on GitHub Pages">
+          <i data-lucide="github" class="w-3.5 h-3.5"></i>
+          <span>GitHub Pages Ready • Client-Side</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

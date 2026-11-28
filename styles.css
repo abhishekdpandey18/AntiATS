@@ -1,0 +1,122 @@
+*, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: #FAF9F7;
+      color: #111110;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .hairline-border { border: 1px solid #E6E4DF; }
+    .dropzone-active {
+      border-color: #111110 !important;
+      background-color: #F3F2EE !important;
+    }
+    .score-ring-circle {
+      transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .fade-in {
+      animation: fadeIn 0.28s ease-out both;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-btn[data-active="true"] {
+      color: #111110;
+      border-bottom: 2px solid #111110;
+      font-weight: 600;
+    }
+    .tab-btn[data-active="false"] {
+      color: #6B6B66;
+      border-bottom: 2px solid transparent;
+    }
+    .tab-btn[data-active="false"]:hover {
+      color: #111110;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #FAF9F7; }
+    ::-webkit-scrollbar-thumb { background: #D6D4CE; border-radius: 3px; }
+
+    /* Architectural Studio Dark Theme (No neon, crisp 1px hairlines) */
+    [data-theme="dark"] body { background-color: #111110; color: #F3F2EE; }
+    [data-theme="dark"] .bg-paper, [data-theme="dark"] .bg-paper\/95, [data-theme="dark"] .bg-paper\/60 { background-color: #141413 !important; }
+    [data-theme="dark"] .bg-surface { background-color: #1B1B19 !important; }
+    [data-theme="dark"] .bg-subtle { background-color: #242421 !important; }
+    [data-theme="dark"] .text-ink { color: #F3F2EE !important; }
+    [data-theme="dark"] .text-graphite { color: #B4B3AC !important; }
+    [data-theme="dark"] .text-stone { color: #8A8982 !important; }
+    [data-theme="dark"] .border-hairline, [data-theme="dark"] .hairline-border { border-color: #2E2E2A !important; }
+    [data-theme="dark"] .divide-hairline > :not([hidden]) ~ :not([hidden]) { border-color: #2E2E2A !important; }
+    [data-theme="dark"] .bg-ink { background-color: #F3F2EE !important; color: #111110 !important; }
+    [data-theme="dark"] .bg-ink.text-white { color: #111110 !important; }
+    [data-theme="dark"] .tab-btn[data-active="true"] { color: #F3F2EE; border-bottom-color: #F3F2EE; }
+    [data-theme="dark"] .tab-btn[data-active="false"] { color: #8A8982; }
+    [data-theme="dark"] .tab-btn[data-active="false"]:hover { color: #F3F2EE; }
+    [data-theme="dark"] select, [data-theme="dark"] textarea, [data-theme="dark"] input[type="text"] {
+      background-color: #141413 !important; color: #F3F2EE !important; border-color: #2E2E2A !important;
+    }
+    [data-theme="dark"] .bg-red-50, [data-theme="dark"] .bg-red-50\/70 { background-color: rgba(153, 27, 27, 0.22) !important; }
+    [data-theme="dark"] .text-red-800, [data-theme="dark"] .text-red-900, [data-theme="dark"] .text-red-900\/90 { color: #FCA5A5 !important; }
+    [data-theme="dark"] .border-red-200, [data-theme="dark"] .border-red-200\/80 { border-color: rgba(248, 113, 113, 0.35) !important; }
+    [data-theme="dark"] .bg-emerald-50 { background-color: rgba(20, 83, 45, 0.28) !important; }
+    [data-theme="dark"] .text-emerald-800, [data-theme="dark"] .text-emerald-900 { color: #6EE7B7 !important; }
+    [data-theme="dark"] .border-emerald-200 { border-color: rgba(52, 211, 153, 0.35) !important; }
+    [data-theme="dark"] .bg-amber-50 { background-color: rgba(146, 64, 14, 0.26) !important; }
+    [data-theme="dark"] .text-amber-800, [data-theme="dark"] .text-amber-900 { color: #FCD34D !important; }
+    [data-theme="dark"] .border-amber-200 { border-color: rgba(251, 191, 36, 0.35) !important; }
+    [data-theme="dark"] .hover\:bg-neutral-800:hover { background-color: #E2E0D8 !important; }
+    [data-theme="dark"] .hover\:border-ink:hover { border-color: #F3F2EE !important; }
+    [data-theme="dark"] .hover\:text-ink:hover { color: #F3F2EE !important; }
+    [data-theme="dark"] .border-neutral-300 { border-color: #3A3A35 !important; }
+    [data-theme="dark"] .dropzone-active { border-color: #F3F2EE !important; background-color: #242421 !important; }
+    [data-theme="dark"] ::-webkit-scrollbar-track { background: #111110; }
+    [data-theme="dark"] ::-webkit-scrollbar-thumb { background: #3A3A35; }
+    [data-theme="dark"] .hl-metric { background: rgba(52, 211, 153, 0.2); border-bottom-color: #34D399; }
+    [data-theme="dark"] .hl-weak { background: rgba(251, 191, 36, 0.2); border-bottom-color: #FBBF24; }
+    [data-theme="dark"] .hl-buzz { background: rgba(248, 113, 113, 0.22); border-bottom-color: #F87171; }
+    [data-theme="dark"] .hl-pronoun { background: rgba(156, 163, 175, 0.22); border-bottom-color: #9CA3AF; }
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid currentColor; outline-offset: 2px;
+    }
+
+    /* Smooth, Relaxed Theme Transition */
+    html.theme-transitioning,
+    html.theme-transitioning *,
+    html.theme-transitioning *::before,
+    html.theme-transitioning *::after {
+      transition-property: background-color, color, border-color, fill, stroke, box-shadow !important;
+      transition-duration: 560ms !important;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    #themeToggleBtn svg {
+      transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity 400ms ease;
+    }
+    html.theme-transitioning #themeToggleBtn svg {
+      transform: rotate(24deg) scale(0.92);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html.theme-transitioning,
+      html.theme-transitioning *,
+      html.theme-transitioning *::before,
+      html.theme-transitioning *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Parser Inline Annotation Highlights */
+    .hl-metric { background: rgba(20, 83, 45, 0.14); color: inherit; border-bottom: 1.5px solid #166534; padding: 0 2px; border-radius: 2px; }
+    .hl-weak { background: rgba(146, 64, 14, 0.15); color: inherit; border-bottom: 1.5px solid #92400E; padding: 0 2px; border-radius: 2px; }
+    .hl-buzz { background: rgba(153, 27, 27, 0.14); color: inherit; border-bottom: 1.5px solid #991B1B; padding: 0 2px; border-radius: 2px; }
+    .hl-pronoun { background: rgba(107, 114, 128, 0.2); color: inherit; border-bottom: 1px dashed #6B7280; padding: 0 2px; border-radius: 2px; }
+
+    /* Print-Ready Swiss Audit Dossier */
+    @media print {
+      header, footer, #intakeView, #methodologyModal, #historyDrawer, #toast,
+      .no-print, .tab-btn, #gapFilterGroup { display: none !important; }
+      body { background: #FFFFFF !important; color: #111110 !important; }
+      #resultsView { display: block !important; }
+      .tab-panel { display: block !important; page-break-inside: avoid; margin-top: 18px; }
+      .hairline-border { border: 1px solid #D4D4D0 !important; box-shadow: none !important; }
+    }

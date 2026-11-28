@@ -1,0 +1,9 @@
+{
+  "name": "AntiATS \u2014 Domain-Calibrated ATS Resume Audit Engine",
+  "short_name": "AntiATS",
+  "description": "100% client-side deterministic ATS resume analyzer across 24 industry domains and 114 target job roles.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAF9F7",
+  "theme_color": "#111110"
+}
