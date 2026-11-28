@@ -1,35 +1,155 @@
-# AntiATS — Domain-Calibrated ATS Resume Audit Engine
+&lt;div align=&quot;center&quot;&gt;
 
-![GitHub Pages Ready](https://img.shields.io/badge/GitHub%20Pages-Ready-111110?style=flat-square)
-![Domains](https://img.shields.io/badge/Domains-24-111110?style=flat-square)
-![Roles](https://img.shields.io/badge/Target%20Roles-114-111110?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-111110?style=flat-square)
+# AntiATS
 
-> **Live Demo:** `https://<your-username>.github.io/AntiATS/`
+**Domain-Calibrated, 100% Client-Side ATS Resume Audit & Scoring Engine**
 
-**AntiATS** is a 100% client-side, deterministic ATS (Applicant Tracking System) resume analyzer calibrated across **24 industry domains and 114 target job roles**. It parses uploaded `.pdf`, `.docx`, `.txt`, and `.md` resumes directly in the browser (zero backend, zero data uploaded) and produces a mathematically reconciled 100-point score, an itemized deduction ledger, 15 specific improvement gaps, and a universal AI rewrite prompt.
+[Live Demo](https://www.google.com/search?q=https://USERNAME.github.io/AntiATS/)
+[](#domain--role-coverage)
+[](#domain--role-coverage)
+[](#architecture--privacy)
+[License: MIT](https://www.google.com/search?q=LICENSE)
+
+*Audit PDF, DOCX, TXT, and Markdown resumes directly in your browser against 114 role-specific industry standards—with mathematically reconciled score deductions, 15 ranked gaps, customizable judging rubrics, and a universal AI rewrite prompt.*
+
+[Live Demo](https://www.google.com/search?q=https://USERNAME.github.io/AntiATS/) · [Scoring Rubric](#6-dimension-scoring-rubric) · [Judging Modes](#judging-modes--custom-weights) · [Deploy to GitHub Pages](#deploy-to-github-pages) · [Run Tests](#automated-smoke-tests)
+
+&lt;/div&gt;
+
+---
+
+## Preview
+
+| Light Mode (Alabaster) | Dark Mode (Studio) |
+| :---: | :---: |
+|  |  |
+
+| Audit Dashboard & 15-Point Gap Analysis | Live Fix Workbench & AI Prompt |
+| :---: | :---: |
+|  |  |
+
+> *Replace the images in `docs/` with your own screenshots after deploying.*
+
+---
+
+## Why AntiATS?
+
+Most online ATS checkers upload your personal resume to third-party servers, output an opaque score with no math behind it, and apply identical generic rules whether you are a Kernel Engineer, SOC Analyst, or Investment Banking Analyst.
+
+**AntiATS** takes a deterministic, transparent approach:
+
+- **Zero Server Uploads:** Every `.pdf` (`pdf.js`), `.docx` (`mammoth.js`), `.txt`, and `.md` file is parsed locally in browser memory.
+- **100% Reconciled Math:** Every audit starts at `100.0` points. Every point cut appears in an auditable **Score Deduction Ledger** where `100 - sum(deductions) === score` across all judging modes.
+- **Role-Calibrated Standards:** Evaluates your resume against **24 industry domains and 114 target roles** with synonym/alias matching (`K8s` → `Kubernetes`, `Postgres` → `PostgreSQL`, `C#`/`.NET`, `SIEM`, `EDR`, `MITRE ATT&CK`, `eBPF`, `ROS2`, `GA4`, `SFDC`).
+
+---
+
+## Core Capabilities
+
+| Module | What It Does |
+| --- | --- |
+| **Multi-Format Local Parser** | Extracts text from PDF (with dynamic font-height line bucketing, 10 MB limit, password detection, and multi-column/table heuristics), DOCX, TXT, and Markdown. |
+| **Score Deduction Ledger** | Lists every rule that cut points, its share of total deductions, exact resume evidence, and required fix—filterable by dimension and sortable by impact. |
+| **15 Points Your Resume Lacks** | Ranks the top 15 specific gaps by severity with an interactive checklist and live projected-score simulator, plus one-click Markdown checklist copy. |
+| **4-Vendor ATS Simulator** | Estimates parse and ranking compatibility across **Greenhouse**, **Lever**, **Workday**, and **Taleo**. |
+| **Bullet Coach & Timeline** | Per-bullet XYZ impact grader, 6-second recruiter scan score, Flesch-Kincaid readability grade, action-verb repetition heatmap, and experience-scoped gap analyzer. |
+| **Live Fix Workbench** | Inline resume editor with live word/metric diff counter, one-click Revert, tailored executive summary generator, ATS-safe role blueprints, and instant re-scoring. |
+| **Universal AI Rewrite Prompt** | Synthesizes your exact score cuts, 15 gaps, missing keywords, and weak bullets into an anti-hallucination prompt for ChatGPT, Claude, Gemini, or any LLM (`Full Rewrite`, `Bullets Only`, `Keyword Polish`). |
+| **Local History & Shareable URLs** | Saves past audits in `localStorage` with version deltas and JSON backup/import; syncs `#domain&role&level&mode` in the URL hash for direct sharing. |
+
+---
 
 ## 6-Dimension Scoring Rubric
 
-| Dimension | Default Weight | What It Judges |
-| --- | --- | --- |
-| **Keyword Architecture** | 22–30% | Core competencies (2x), tools/stack (1.5x), domain terms (1x), alias/synonym matching (`C#`, `.NET`, `K8s`, `SIEM`, `eBPF`), and optional JD match |
-| **Quantified Impact** | 20–30% | Quantified bullet ratio (`%`, `$`, `₹`, latency, scale), action verb variety, and passive phrase detection |
-| **Structural Completeness** | 14–18% | Standard ATS headings, executive summary, and role-mandatory sections |
-| **ATS Parseability** | 13–14% | PDF text density, dynamic Y-bucketing, multi-column/table heuristics, international phone/location checks, date formats, and ligature scan |
-| **Seniority & Calibration** | 10–12% | Seniority-calibrated word count, bullet length discipline, and tone hygiene |
-| **Role Differentiators** | 10% | High-signal role KPIs, external proof links, and 4 Judging Modes (`Standard`, `Strict Enterprise`, `Startup`, `Academic`) + custom weight sliders |
+Weights adapt dynamically to the selected domain and can be tuned live via the **Judging Rubric** modal (auto-normalized to `100%`).
 
-## Run Automated Smoke Tests
+| Dimension | Default Weight | Key Diagnostic Signals |
+| --- | :---: | --- |
+| **Keyword Architecture** | 22–30% | Core competencies (`2x`), tools/stack (`1.5x`), domain terms (`1x`), alias matching, custom keywords, and optional JD TF-IDF alignment |
+| **Quantified Impact** | 20–30% | Ratio of bullets backed by hard metrics (`%`, `$`, `₹`, latency, scale), action-verb diversity, and passive phrase detection |
+| **Structural Completeness** | 14–18% | Standard ATS headings, executive summary presence, and role-mandatory sections (Projects, Portfolio, Certifications, Publications) |
+| **ATS Parseability** | 13–14% | Selectable text density, multi-column/table checks, international phone & global city detection, date formats, and PDF ligature scanning |
+| **Seniority & Calibration** | 10–12% | Word count vs. seniority band (`Entry`, `Mid`, `Senior`, `Exec`), bullet length discipline (`12–28` words), and pronoun/cliché hygiene |
+| **Role Differentiators** | 10% | High-signal domain KPIs, external proof links (GitHub/Portfolio/Scholar), and content-aware Role Criteria Verdicts (`Pass` / `Partial` / `Missing`) |
 
-Verify all 24 domains, 114 role schemas, and score/dimension reconciliation across all 4 judging modes:
+---
+
+## Judging Modes & Custom Weights
+
+| Mode | Shortlist Bar | Behavior |
+| --- | :---: | --- |
+| **Standard** | Baseline (`72–80+`) | Balanced industry rubric calibrated to domain and seniority |
+| **Strict Enterprise** | `+6 pts` | FAANG / Fortune 500 bar (`1.18x` deduction multiplier, heavier keyword & structure weighting) |
+| **Startup / Growth** | Baseline | Prioritizes quantified impact (`30%`), shipping velocity, and differentiators (`16%`) |
+| **Early / Academic** | `-4 pts` | Weights fundamentals, projects, education, and clean structure (`0.92x` strictness) |
+
+---
+
+## Domain & Role Coverage
+
+**24 Industry Domains · 114 Target Roles**
+
+- **Technology & Engineering:** Software Engineering & Tech *(Frontend, Backend, Full-Stack, DevOps/SRE, Mobile, Embedded, Cloud Architect, Systems/Kernel, Distributed Systems, Platform, Compiler/PL, Graphics/Game Engine, CV/Robotics, Database Internals, Web3, Algorithms)* · Data, AI & Analytics · Cybersecurity & Information Security *(9 dedicated tracks: SOC, Pentester/Red Team, Cloud Sec, DFIR, Sec Architect, CTI, GRC, DevSecOps, IAM)* · IT Infrastructure & Technical Support *(6 tracks)* · Semiconductors, VLSI & Telecom · Mechanical, Electrical & Civil Engineering · Aerospace, Automotive & EV
+- **Business & Operations:** Product & Design · Finance & Consulting · Marketing & Growth · Sales & Business Development · Operations & Supply Chain · Human Resources & People Ops · Legal, Policy & Compliance · Insurance, Actuarial & Banking Ops · E-Commerce, Retail & Hospitality · Aviation, Maritime & Fulfillment Ops
+- **Specialized & Creative:** Healthcare, Bio & Academia · Media, Content & Creative · Gaming & Interactive Entertainment · Education & EdTech · Architecture, Real Estate & Construction · Energy, Climate & Sustainability · Government, Public Policy & Non-Profit
+
+---
+
+## Architecture & Privacy
+
+```text
+AntiATS/
+├── index.html          # Semantic layout, ARIA landmarks & CDN loaders
+├── styles.css          # Light/Dark editorial themes, smooth 560ms transitions & @media print
+├── js/
+│   └── app.js          # 24-domain taxonomy, parsers, deterministic engine, UI & prompt builder
+├── manifest.json       # PWA web app manifest
+├── tests/
+│   └── smoke.test.mjs  # Automated Node.js schema & score-reconciliation test suite
+├── LICENSE             # MIT License
+└── README.md
+```
+
+- **Zero backend / zero telemetry:** Resumes are never sent over the network.
+- **Browser-native storage:** Theme preference, audit history, and workbench drafts live strictly in `localStorage` under `antiats_*` keys.
+
+---
+
+## Deploy to GitHub Pages
+
+1. Clone or upload the repository files (`index.html`, `styles.css`, `js/app.js`, `manifest.json`, `LICENSE`, `README.md`) to your GitHub repo.
+2. Update `#githubRepoLink` in `index.html` and the demo badge URLs in this `README.md` with your GitHub username.
+3. In GitHub, go to **Settings → Pages** → **Build and deployment** → **Deploy from a branch** → select `main` and `/ (root)` → click **Save**.
+
+---
+
+## Automated Smoke Tests
+
+Requires Node.js `18+` (zero external `npm` dependencies):
 
 ```bash
 node tests/smoke.test.mjs
 ```
 
-## Deploy to GitHub Pages
+Verifies:
+1. Every domain's 6-dimension weights sum to exactly `100`.
+2. All `114` roles pass required schema checks (`title`, `coreSkills`, `tools`, `standards`).
+3. `100 - sum(deductions) === score` and `sum(dimensions.earned) + sum(dimensions.deducted) === 100` across all 4 judging modes.
 
-1. Push this directory (`index.html`, `styles.css`, `js/app.js`, `manifest.json`, `LICENSE`, `README.md`) to a GitHub repository.
-2. Update `#githubRepoLink` in `index.html` with your repository URL.
-3. Enable **Settings → Pages → Deploy from a branch** (`main` / `root`).
+---
+
+## Keyboard Shortcuts
+
+| Key | Action |
+| :---: | --- |
+| `1` – `6` | Switch between Audit Report tabs |
+| `E` | Jump directly to Live Fix Workbench |
+| `N` | Start a new audit |
+| `?` | Open Methodology & Shortcuts modal |
+| `Esc` | Close any open modal or drawer |
+
+---
+
+## License
+
+Released under the [MIT License](https://www.google.com/search?q=LICENSE).
