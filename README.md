@@ -13,7 +13,6 @@
 
 [Live Demo](https://www.google.com/search?q=https://USERNAME.github.io/AntiATS/) · [Scoring Rubric](#6-dimension-scoring-rubric) · [Judging Modes](#judging-modes--custom-weights) · [Deploy to GitHub Pages](#deploy-to-github-pages) · [Run Tests](#automated-smoke-tests)
 
-&lt;/div&gt;
 
 ---
 
